@@ -1,0 +1,38 @@
+{
+  "run_name": "exp3_yolo11s_4cls",
+  "model": "yolo11s.pt",
+  "architecture": "CNN + C3k2 + C2PSA Attention",
+  "params_M": 9.43,
+  "weights_mb": 18.3,
+  "epochs": 89,
+  "imgsz": 640,
+  "val": {
+    "map50": 0.5747,
+    "map50_95": 0.2911,
+    "precision": 0.6319,
+    "recall": 0.5377,
+    "best_f1": 0.5799,
+    "best_conf": 0.2613,
+    "ap50_per_class": {
+      "longitudinal crack": 0.5798,
+      "transverse crack": 0.5609,
+      "alligator crack": 0.6762,
+      "Pothole": 0.4819
+    }
+  },
+  "test": {
+    "map50": 0.5715,
+    "map50_95": 0.2884,
+    "precision": 0.6146,
+    "recall": 0.5423,
+    "best_f1": 0.5743,
+    "best_conf": 0.2322,
+    "ap50_per_class": {
+      "longitudinal crack": 0.5825,
+      "transverse crack": 0.5643,
+      "alligator crack": 0.6604,
+      "Pothole": 0.4789
+    }
+  },
+  "fps_1xT4_batch1": 56.7
+}
