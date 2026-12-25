@@ -1,0 +1,10 @@
+# Bỏ qua trọng số mô hình và dữ liệu lớn
+*.pt
+*.onnx
+*.cache
+rdd2022*/
+dataset*/
+
+# Bỏ qua file rác của Python và Jupyter
+__pycache__/
+.ipynb_checkpoints/
