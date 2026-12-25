@@ -1,0 +1,38 @@
+{
+  "run_name": "exp0_yolov5su_4cls",
+  "model": "yolov5su.pt",
+  "architecture": "CNN thu\u1ea7n (C3 + SPPF)",
+  "params_M": 9.12,
+  "weights_mb": 17.67,
+  "epochs": 65,
+  "imgsz": 640,
+  "val": {
+    "map50": 0.5584,
+    "map50_95": 0.2776,
+    "precision": 0.6149,
+    "recall": 0.5305,
+    "best_f1": 0.5673,
+    "best_conf": 0.2122,
+    "ap50_per_class": {
+      "longitudinal crack": 0.5619,
+      "transverse crack": 0.5429,
+      "alligator crack": 0.6708,
+      "Pothole": 0.4578
+    }
+  },
+  "test": {
+    "map50": 0.5582,
+    "map50_95": 0.2743,
+    "precision": 0.6072,
+    "recall": 0.5344,
+    "best_f1": 0.5661,
+    "best_conf": 0.1892,
+    "ap50_per_class": {
+      "longitudinal crack": 0.5714,
+      "transverse crack": 0.5243,
+      "alligator crack": 0.6665,
+      "Pothole": 0.4708
+    }
+  },
+  "fps_1xT4_batch1": 61.6
+}
