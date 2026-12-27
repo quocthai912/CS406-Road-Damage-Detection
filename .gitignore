@@ -1,5 +1,6 @@
 # Bỏ qua trọng số mô hình và dữ liệu lớn
 *.pt
+!/weights/yolov5su_coordatt_5cls.pt
 *.onnx
 *.cache
 rdd2022*/
