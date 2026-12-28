@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter/Inter_400Regular.ttf");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("/fonts/inter/Inter_700Bold.ttf");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Poppins;
+  src: url("/fonts/poppins/Poppins_400Regular.ttf");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Poppins;
+  src: url("/fonts/poppins/Poppins_700Bold.ttf");
+  font-weight: 700;
+  font-display: swap;
+}
+@theme {
+  --font-sans: Inter, sans-serif;
+  --font-heading: Poppins, sans-serif;
+  --color-primary: #103dfa;
+  --color-line: #dce3ee;
+  --color-ink: #051637;
+  --color-muted: #51617c;
+}
+:root {
+  --pad: 5vw;
+  --ink: var(--color-ink);
+  --blue: var(--color-primary);
+  --mut: var(--color-muted);
+  --bar: clamp(74px, 8.8vh, 92px);
+}
+body {
+  background: #f4f7fc;
+  color: var(--ink);
+  line-height: normal;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #3877ff;
+  outline-offset: 3px;
+}
+header {
+  padding: 0 var(--pad);
+  height: var(--bar);
+}
+header img {
+  width: clamp(178px, 13.7vw, 223px);
+}
+nav {
+  gap: 2vw;
+}
+.nav,
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: clamp(14px, 1vw, 17px);
+  height: 100%;
+}
+.nav {
+  color: #41506a;
+  padding: 0 3px;
+  position: relative;
+}
+.nav svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+.nav.active,
+.nav:hover {
+  color: var(--blue);
+}
+.nav.active:after {
+  content: "";
+  position: absolute;
+  height: 4px;
+  bottom: 0;
+  background: var(--blue);
+  left: 0;
+  right: 0;
+  border-radius: 6px 6px 0 0;
+}
+@media (max-width: 1050px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 54px;
+    overflow: auto;
+    white-space: nowrap;
+    justify-content: space-between;
+  }
+}

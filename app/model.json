@@ -1,0 +1,11 @@
+{
+  "model": "YOLOv5su + CoordAtt",
+  "input_size": 640,
+  "labels": [
+    "longitudinal crack",
+    "transverse crack",
+    "alligator crack",
+    "other corruption",
+    "Pothole"
+  ]
+}
