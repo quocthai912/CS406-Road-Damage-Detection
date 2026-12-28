@@ -1,5 +1,7 @@
-# Install torch and torchvision first (see ../README.md).
+# Install torch and torchvision for the target CUDA runtime first.
 ultralytics==8.4.262
 fastapi==0.169.1
 uvicorn==0.58.0
 httpx==0.29.0
+python-multipart==0.0.37
+pillow==13.0.0

@@ -1,0 +1,115 @@
+.export-notice,
+.export-heading,
+.export-actions,
+.export-dialog label {
+  display: flex;
+  gap: 0.7vw;
+  align-items: center;
+}
+.export-dialog svg,
+.export-notice svg {
+  width: max(16px, 1.25vw);
+  height: max(16px, 1.25vw);
+  flex: none;
+}
+.export-dialog {
+  margin: auto;
+  width: min(94vw, max(410px, 32vw));
+  border-radius: max(12px, 1vw);
+  border: 1px solid var(--color-line);
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 25px 100px #05163730;
+  font-size: max(13px, 1vw);
+  letter-spacing: -0.012em;
+}
+.export-dialog::backdrop {
+  background: #05163770;
+}
+.export-dialog > div {
+  padding: max(20px, 1.8vw);
+}
+.export-dialog p {
+  font-size: max(12.5px, 0.93vw);
+  line-height: 1.52;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.export-heading,
+.export-actions {
+  justify-content: space-between;
+}
+.export-heading {
+  border-bottom: 1px solid var(--color-line);
+  margin-bottom: 1.12vw;
+  padding-bottom: 1.12vw;
+}
+.export-heading h2 {
+  font: 700 max(18px, 1.35vw)/1.5 Poppins;
+  letter-spacing: -0.035em;
+}
+.export-heading button:hover {
+  color: var(--blue);
+}
+.export-actions {
+  border-top: 1px solid var(--color-line);
+  margin-top: 1.12vw;
+  padding-top: 1.12vw;
+}
+.export-dialog label {
+  padding: 0.9vw;
+  border: 1px solid var(--color-line);
+  margin: 0.7vw 0;
+  border-radius: 0.6vw;
+  font-weight: 700;
+  cursor: pointer;
+}
+.export-dialog label span {
+  margin-left: auto;
+}
+.export-dialog label:has(:checked) {
+  background: #edf2ff;
+  color: var(--blue);
+}
+.export-dialog label:hover {
+  border-color: #a3b8f8;
+}
+.export-dialog label:has(:focus-visible) {
+  outline: 3px solid #3877ff;
+  outline-offset: 2px;
+}
+.export-dialog fieldset:disabled label {
+  cursor: wait;
+}
+.export-dialog [role="alert"] {
+  padding: 0.6vw;
+  background: #feeaea;
+  color: #bc2424;
+}
+.export-notice {
+  background: var(--ink);
+  color: white;
+  border-radius: 1vw;
+  padding: 1vw 1.4vw;
+  position: fixed;
+  right: var(--pad);
+  bottom: 1.6vw;
+  z-index: 30;
+  font-size: max(13px, 1vw);
+  max-width: 90vw;
+  overflow-wrap: anywhere;
+}
+.export-notice button {
+  margin-left: 1vw;
+}
+@media (max-width: 800px) {
+  .export-dialog label,
+  .export-notice {
+    padding: 12px;
+    gap: 8px;
+  }
+  .export-heading,
+  .export-actions {
+    padding: 8px 0;
+  }
+}

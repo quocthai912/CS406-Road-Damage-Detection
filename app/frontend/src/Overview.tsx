@@ -1,14 +1,7 @@
 import { Image, Video, ScanLine } from "lucide-react";
 import { Link } from "react-router";
 
-const samples = [
-  ["longitudinal", "Longitudinal crack", "#3B82F6"],
-  ["transverse", "Transverse crack", "#8B5CF6"],
-  ["alligator", "Alligator crack", "#F97316"],
-  ["other", "Other corruption", "#EAB308"],
-  ["pothole", "Pothole", "#EF4444"],
-  ["clear", "Clear road", "#94A3B8"],
-];
+import { SampleCards } from "./SampleCards";
 let firstVisit = true;
 function Illustration() {
   return (
@@ -71,23 +64,7 @@ export function Overview() {
             Select an image to open it in Image Analysis.
           </span>
         </div>
-        <div className="cards">
-          {samples.map(([id, label, color], i) => (
-            <Link className="card" key={id} to={"/image?sample=" + id}>
-              <div
-                className="thumb"
-                style={{
-                  backgroundPosition:
-                    (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
-                }}
-              />
-              <div className="label">
-                <span className="dot" style={{ backgroundColor: color }} />
-                {label}
-              </div>
-            </Link>
-          ))}
-        </div>
+        <SampleCards />
       </section>
     </>
   );

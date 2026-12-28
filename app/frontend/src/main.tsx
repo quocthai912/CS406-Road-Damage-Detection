@@ -3,6 +3,8 @@ import { BrowserRouter, NavLink, Routes, Route, Link } from "react-router";
 import { LayoutDashboard, Image, Video, History } from "lucide-react";
 import { ModelStatus } from "./components/ModelStatus";
 import { Overview } from "./Overview";
+import { ImageAnalysis } from "./image/ImageAnalysis";
+import { useModel } from "./useModel";
 import "./theme.css";
 import "./overview.css";
 import "./model.css";
@@ -14,6 +16,7 @@ const pages = [
   { path: "/history", title: "History", icon: History },
 ];
 function App() {
+  const model = useModel();
   return (
     <BrowserRouter>
       <header className="flex items-center justify-between bg-white">
@@ -28,7 +31,7 @@ function App() {
             </NavLink>
           ))}
         </nav>
-        <ModelStatus />
+        <ModelStatus model={model} />
       </header>
       <main>
         <Routes>
@@ -39,10 +42,10 @@ function App() {
               element={
                 path === "/" ? (
                   <Overview />
+                ) : path === "/image" ? (
+                  <ImageAnalysis model={model} />
                 ) : (
-                  <h1 className="mx-[5vw] mt-6 font-heading text-3xl font-bold">
-                    {title}
-                  </h1>
+                  <h1 className="page-title">{title}</h1>
                 )
               }
             />

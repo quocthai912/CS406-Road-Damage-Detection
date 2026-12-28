@@ -1,8 +1,11 @@
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from time import perf_counter
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 
+from analysis import Analysis, analyze, read_upload
 from runtime import Status, load_model, log
 
 
@@ -31,8 +34,14 @@ class ModelService:
 async def lifespan(app: FastAPI):
     app.state.service = ModelService()
     app.state.service.start()
-    yield
-    await app.state.service.task
+    # A cancelled HTTP request may leave inference running in its worker.
+    # Keep a single worker per predictor even in that case.
+    app.state.worker = ThreadPoolExecutor(max_workers=1)
+    try:
+        yield
+    finally:
+        await app.state.service.task
+        await asyncio.to_thread(app.state.worker.shutdown, cancel_futures=True)
 
 
 app = FastAPI(title="RoadVision", lifespan=lifespan)
@@ -46,3 +55,22 @@ async def status() -> Status:
 @app.post("/api/model/retry")
 async def retry() -> Status:
     return app.state.service.start()
+
+
+@app.post("/api/image/analyze")
+async def analyze_image(request: Request) -> Analysis:
+    """Accept one multipart file and optional conf and iou fields between 0 and 1."""
+    start = perf_counter()
+    service = app.state.service
+    if service.status.state != "ready":
+        raise HTTPException(503, "The model is not ready. Check model status and retry.")
+    async with read_upload(request) as (file, config):
+        try:
+            return await asyncio.get_running_loop().run_in_executor(
+                app.state.worker, analyze, service.model, file, config, start
+            )
+        except HTTPException:
+            raise
+        except Exception as exc:
+            log.exception("Image analysis failed")
+            raise HTTPException(500, "Image analysis failed. Please retry.") from exc

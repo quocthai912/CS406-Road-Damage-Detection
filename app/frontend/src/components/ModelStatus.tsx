@@ -8,7 +8,7 @@ import {
 } from "./ui/popover";
 
 import config from "../../../model.json";
-import { useModel } from "../useModel";
+import type { useModel } from "../useModel";
 const labels = {
   loading: [
     "Loading model",
@@ -28,8 +28,8 @@ const labels = {
   ],
 };
 
-export function ModelStatus() {
-  const { state, data, pending, retry } = useModel();
+export function ModelStatus({ model }: { model: ReturnType<typeof useModel> }) {
+  const { state, data, pending, retry } = model;
   const trigger = useRef<HTMLButtonElement>(null);
   const [badge, status, message] = labels[state];
   const size = data?.input_size ?? config.input_size;
