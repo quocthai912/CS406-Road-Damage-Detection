@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { SavedImageAnalysis } from "../image/ImageAnalysis";
 import { VideoAnalysis } from "../video/VideoAnalysis";
@@ -22,6 +22,23 @@ export function Saved({
   const { id } = useParams();
   const navigate = useNavigate();
   const [data, set] = useState<SavedImage | Job | null>();
+  // If an analysis was in flight when review began, keep it as the current
+  // session even when it finishes before the saved media has loaded.
+  const [reviewOnly] = useState(() =>
+    kind === "image"
+      ? image.pending || image.decoding
+      : !!(video.active || video.transfer || video.sending),
+  );
+  const present = useEffectEvent((value: SavedImage | Job) => {
+    if (
+      !reviewOnly &&
+      ("source" in value ? image.openSaved(value) : video.openSaved(value))
+    ) {
+      navigate("/" + kind, { replace: true });
+    } else {
+      set(value);
+    }
+  });
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
@@ -38,7 +55,7 @@ export function Saved({
         detail.kind === "image"
           ? await loadImage(detail, signal)
           : detail.result;
-      if (!signal.aborted) set(value);
+      if (!signal.aborted) present(value);
     }
     open().catch(() => {
       if (!signal.aborted) set(null);

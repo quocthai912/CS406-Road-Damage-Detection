@@ -177,6 +177,49 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
   await click("Next frame");
   await expect(page.locator(".vp-head")).toContainText("Frame 2 of");
   await page.goBack();
+
+  // Replace both current results with older ones while the model is offline.
+  const nav = (name: string) =>
+    page.getByRole("link", { name, exact: true }).click();
+  await click("View clear.png");
+  await nav("Open in Image Analysis");
+  await expect(page).toHaveURL("/image");
+  await expect(page.getByText("No detections", { exact: true })).toBeVisible();
+  await nav("History");
+  await click("Next page");
+  await click("View variable.mp4");
+  await nav("Open in Video Analysis");
+  await expect(page).toHaveURL("/video");
+  const ids = () =>
+    page.evaluate(() => [
+      JSON.parse(sessionStorage.getItem("roadvision.image")!).id,
+      JSON.parse(sessionStorage.getItem("roadvision.video")!).job.id,
+    ]);
+  const second: Listing = await (
+    await page.request.get("/api/history?page=2")
+  ).json();
+  const expected = [
+    saved.items.find((item) => item.name === "clear.png")!.id,
+    second.items.find((item) => item.name === "variable.mp4")!.id,
+  ];
+  for (const reload of [false, true]) {
+    await nav("Overview");
+    await nav("Image Analysis");
+    if (reload) await page.reload();
+    await expect(page.getByText("clear.png", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("No detections", { exact: true }),
+    ).toBeVisible();
+    await nav("Video Analysis");
+    if (reload) await page.reload();
+    await expect(page.getByText("Video summary")).toBeVisible();
+    await expect(page.locator(".vp-head")).toContainText("Frame 1 of 36");
+    expect(await ids()).toEqual(expected);
+  }
+  expect(inference).toBe(0);
+  expect((await list()).total).toBe(8);
+  await nav("History");
+  await click("Previous page");
   await page.unroute("**/api/model/status");
   await page.reload();
   await expect(page.locator(".badge")).toHaveText("Model ready");
@@ -259,6 +302,14 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
     .click();
   await expect(page.getByText("No analyses yet")).toBeVisible();
   expect((await list()).total).toBe(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        JSON.parse(sessionStorage.getItem("roadvision.image")!).id ?? null,
+        JSON.parse(sessionStorage.getItem("roadvision.video")!).job ?? null,
+      ]),
+    )
+    .toEqual([null, null]);
   await page.route("**/api/history?*", (r) => r.abort(), { times: 1 });
   await page.reload();
   await expect(page.getByText("History unavailable")).toBeVisible();
@@ -386,4 +437,94 @@ test("image session survives navigation and reload without duplicate jobs", asyn
   await page.reload();
   await expect(button(page, "Browse files")).toBeVisible();
   expect(runs).toBe(2);
+});
+
+test("reviewing History keeps in-flight image and video jobs intact", async ({
+  page,
+}) => {
+  test.setTimeout(65000);
+  const click = (name: string) => button(page, name).click();
+  const nav = (name: string) =>
+    page.getByRole("link", { name, exact: true }).click();
+  const history = async (): Promise<Listing> =>
+    (await page.request.get("/api/history")).json();
+  const before = (await history()).total;
+  const upload = page.locator('input[type="file"]');
+  const posts: string[] = [];
+  page.on("request", (r) => {
+    if (
+      r.method() === "POST" &&
+      /\/(image\/analyze|video\/jobs)$/.test(r.url())
+    )
+      posts.push(r.url());
+  });
+  await page.goto("/image?sample=alligator");
+  await click("Analyze image");
+  await expect(page.locator(".ia-state")).toHaveText("Complete");
+  await click("New image");
+  await upload.setInputFiles("../backend/road.png");
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/api/image/analyze",
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await click("Analyze image");
+  await expect(page.locator(".ia-busy")).toBeVisible();
+  await nav("History");
+  await click("View alligator.png");
+  await nav("Open in Image Analysis");
+  await expect(button(page, "Return to image")).toBeVisible();
+  const finished = page.waitForResponse("**/api/image/analyze");
+  release();
+  const response = await finished;
+  expect(response.ok(), await response.text()).toBeTruthy();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(sessionStorage.getItem("roadvision.image")!).id,
+      ),
+    )
+    .toBe((await response.json()).id);
+  await nav("Overview");
+  await nav("Image Analysis");
+  await expect(page.getByText("road.png", { exact: true })).toBeVisible();
+  await expect(page.locator(".rv-box")).toHaveCount(2);
+  expect(posts).toHaveLength(2);
+  expect((await history()).total).toBe(before + 2);
+
+  await nav("Video Analysis");
+  await upload.setInputFiles("../screenshots/b053/portrait.mp4");
+  await click("Analyze video");
+  await expect(page.getByText("Video summary")).toBeVisible({ timeout: 15000 });
+  await click("New video");
+  await upload.setInputFiles("../screenshots/b053/long.mp4");
+  await click("Analyze video");
+  await expect(page.getByText("Analyzing frames")).toBeVisible();
+  const session = () =>
+    page.evaluate(() =>
+      JSON.parse(sessionStorage.getItem("roadvision.video")!),
+    );
+  const active = (await session()).active;
+  expect(active).toBeTruthy();
+  await nav("History");
+  await click("View portrait.mp4");
+  await nav("Open in Video Analysis");
+  await expect(button(page, "Return to video")).toBeVisible();
+  await expect(page.locator(".vp-head")).toContainText("Frame 1 of 12");
+  expect((await session()).active).toBe(active);
+  await click("Return to video");
+  await expect(page.getByText("Video summary")).toBeVisible({ timeout: 30000 });
+  expect((await session()).job.id).toBe(active);
+  await expect(page.locator(".vp-head")).toContainText("Frame 1 of 360");
+  const after = await history();
+  expect(after.total).toBe(before + 4);
+  expect(after.items.filter((item) => item.id === active)).toHaveLength(1);
+  expect(posts).toHaveLength(4);
 });

@@ -95,6 +95,27 @@ export function useVideo() {
     set({ settings });
     fail("");
   }
+  function openSaved(result: Job) {
+    if (
+      active ||
+      sending ||
+      controller.current ||
+      result.status !== "completed"
+    )
+      return false;
+    if (
+      source &&
+      source.id !== result.video.id &&
+      !previous &&
+      job?.status !== "completed"
+    )
+      release(source.id);
+    fail("");
+    disconnect(false);
+    set({ source: result.video, job: result, settings: result.config });
+    return true;
+  }
+
   async function choose(files: FileList) {
     if (active || controller.current || !files.length) return;
     const file = files[0];
@@ -183,6 +204,7 @@ export function useVideo() {
     invalid,
     transfer,
     choose,
+    openSaved,
     clear,
     run,
     cancel,

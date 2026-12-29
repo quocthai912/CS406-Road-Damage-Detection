@@ -212,7 +212,11 @@ export function ImageAnalysis({ model, session, reviewingWhileBusy }: Props) {
               onClick={completed ? reset : () => picker.current?.click()}
             >
               <ImagePlus />
-              {completed ? "New image" : "Change image"}
+              {reviewingWhileBusy
+                ? "Return to image"
+                : completed
+                  ? "New image"
+                  : "Change image"}
             </button>
             {completed && (
               <Export

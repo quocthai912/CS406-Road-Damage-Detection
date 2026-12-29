@@ -174,17 +174,19 @@ export function useAnalysis(ready: boolean, saved?: SavedImage) {
     };
   }, [result, saved, pending, clear]);
 
+  function openSaved(review: SavedImage) {
+    if (sending.current || pending || decoding) return false;
+    clear();
+    current.current = new AbortController();
+    setSource(review.source);
+    setResult(review.result);
+    setSettings(review.result.config);
+    return true;
+  }
+
   async function run(next: Settings = settings, review?: SavedImage) {
     if (!ready || sending.current || decoding) return;
-    if (review) {
-      current.current?.abort();
-      current.current = new AbortController();
-      restore(undefined);
-      setInputError(undefined);
-      setSource(review.source);
-      setResult(review.result);
-      resetView();
-    }
+    if (review && !openSaved(review)) return;
     const input = review?.source ?? source;
     const signal = current.current?.signal;
     if (!input || !signal || signal.aborted) return;
@@ -221,6 +223,7 @@ export function useAnalysis(ready: boolean, saved?: SavedImage) {
     selected,
     setSelected,
     clear,
+    openSaved,
     forget: (deleted?: string) => {
       if (!id || (deleted && id !== deleted)) return;
       if (pending) setResult(undefined);
