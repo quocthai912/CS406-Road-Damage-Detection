@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -20,7 +21,32 @@ import { clamp, fit, project, type View } from "./geometry";
 import { colors, labels, type Detection } from "./types";
 import "./viewer.css";
 
+export function useDisplay() {
+  const [boxes, setBoxes] = useState(true);
+  const [compare, setCompare] = useState(false);
+  const [position, setPosition] = useState(37);
+  const [view, setView] = useState(fit);
+  const reset = useCallback(() => {
+    setBoxes(true);
+    setCompare(false);
+    setPosition(37);
+    setView(fit);
+  }, []);
+  return {
+    boxes,
+    setBoxes,
+    compare,
+    setCompare,
+    position,
+    setPosition,
+    view,
+    setView,
+    reset,
+  };
+}
+
 type Props = {
+  display: ReturnType<typeof useDisplay>;
   preview?: boolean;
   overlay?: React.ReactNode;
   name: string;
@@ -89,6 +115,7 @@ function CompareLine({
 }
 
 export function Viewer({
+  display,
   preview,
   overlay,
   name,
@@ -103,10 +130,16 @@ export function Viewer({
   const canvas = useRef<HTMLCanvasElement>(null);
   const fullButton = useRef<HTMLButtonElement>(null);
   const [full, setFull] = useState(false);
-  const [boxes, setBoxes] = useState(true);
-  const [compare, setCompare] = useState(false);
-  const [position, setPosition] = useState(37);
-  const [view, setView] = useState(fit);
+  const {
+    boxes,
+    setBoxes,
+    compare,
+    setCompare,
+    position,
+    setPosition,
+    view,
+    setView,
+  } = display;
   const [{ width, height, dpr, unit }, setSize] = useState({
     width: 1,
     height: 1,

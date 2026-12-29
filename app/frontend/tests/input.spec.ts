@@ -145,7 +145,7 @@ test("model recovery leaves the sample in preview until confirmed", async ({
   });
   await page.goto("/image?sample=clear");
   await expect(
-    page.getByText("Model unavailable", { exact: true }),
+    page.getByRole("heading", { name: "Model unavailable", exact: true }),
   ).toBeVisible();
   await snapshot(page, 21);
   await page.getByText("Retry connection").click();
@@ -216,8 +216,8 @@ test("discard old request when navigating to another sample", async ({
   await page.goto("/image?sample=longitudinal");
   await page.getByRole("button", { name: "Analyze image" }).click();
   await expect(page.locator(".ia-busy")).toBeVisible();
-  await page.getByRole("link", { name: "Image Analysis" }).click();
-  await page.getByRole("button", { name: "Clear road" }).click();
+  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Clear road" }).click();
   await expect(page.getByText("Ready to analyze")).toBeVisible();
   expect(requests).toBe(1);
   await page.getByRole("button", { name: "Analyze image" }).click();

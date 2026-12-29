@@ -285,4 +285,105 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
   release();
   await expect(rows).toHaveCount(1);
   expect((await list()).total).toBe(1);
+  await page.getByRole("link", { name: "Image Analysis" }).click();
+  await expect(page.locator(".ia-state")).toHaveText("Complete");
+  await page.reload();
+  await expect(page.locator(".ia-state")).toHaveText("Complete");
+  expect(inference).toBe(1);
+});
+
+test("image session survives navigation and reload without duplicate jobs", async ({
+  page,
+}) => {
+  const click = (name: string) => button(page, name).click();
+  const nav = (name: string) =>
+    page.getByRole("link", { name, exact: true }).click();
+  const list = async (): Promise<Listing> =>
+    (await page.request.get("/api/history")).json();
+  const before = (await list()).total;
+  let runs = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/api/image/analyze") && req.method() === "POST")
+      runs++;
+  });
+  await page.goto("/image");
+  await page.locator('input[type="file"]').setInputFiles("../backend/road.png");
+  const conf = page.getByLabel("Confidence threshold");
+  const iou = page.getByLabel("IoU threshold");
+  await conf.press("ArrowRight");
+  await iou.press("ArrowLeft");
+  await nav("Video Analysis");
+  await nav("Image Analysis");
+  await expect(page.getByText("road.png", { exact: true })).toBeVisible();
+  await expect(conf).toHaveValue("0.2213");
+  await expect(iou).toHaveValue("0.59");
+  expect(runs).toBe(0);
+  await click("Analyze image");
+  const boxes = page.locator(".rv-box");
+  await expect(boxes).toHaveCount(2);
+  const first = (await list()).items[0].id;
+  const filter = page.getByRole("checkbox", { name: /Longitudinal/ });
+  await filter.uncheck();
+  await click("Compare");
+  const divider = page.getByLabel("Comparison divider");
+  await divider.press("ArrowRight");
+  await click("Zoom in");
+  for (const name of [
+    "Video Analysis",
+    "Overview",
+    "History",
+    "Image Analysis",
+  ]) {
+    await nav(name);
+    await nav("Image Analysis");
+    await expect(filter).not.toBeChecked();
+    await expect(divider).toHaveAttribute("aria-valuenow", "38");
+    await expect(page.locator(".rv-stage")).toHaveAttribute(
+      "data-zoomed",
+      "true",
+    );
+  }
+  await click("Boxes");
+  await nav("History");
+  await nav("Image Analysis");
+  await expect(boxes).toHaveCount(0);
+  await click("Boxes");
+  await page.reload();
+  await expect(boxes).toHaveCount(1);
+  await expect(filter).not.toBeChecked();
+  await click("Settings");
+  await expect(conf).toHaveValue("0.2213");
+  await expect(iou).toHaveValue("0.59");
+  await click("Cancel");
+  expect(runs).toBe(1);
+  expect((await list()).total).toBe(before + 1);
+  expect((await list()).items[0].id).toBe(first);
+  await nav("History");
+  await click("View road.png");
+  await page.getByRole("link", { name: "Open in Image Analysis" }).click();
+  await expect(boxes).toHaveCount(2);
+  expect(runs).toBe(1);
+  await click("Settings");
+  await conf.press("End");
+  await click("Apply & reanalyze");
+  await expect(page).toHaveURL("/image");
+  await expect(page.getByText("No detections", { exact: true })).toBeVisible();
+  await nav("Video Analysis");
+  await nav("Image Analysis");
+  await expect(page.getByText("No detections", { exact: true })).toBeVisible();
+  expect((await list()).total).toBe(before + 2);
+  expect((await list()).items[0].id).not.toBe(first);
+  await nav("History");
+  await page.locator(".hs-actions .delete").first().click();
+  await click("Delete result");
+  await expect(page.locator(".hs-total")).toHaveText(String(before + 1));
+  await nav("Image Analysis");
+  await expect(button(page, "Browse files")).toBeVisible();
+  await expect(conf).toHaveValue("1");
+  await click("Reset");
+  await click("Clear road");
+  await click("Remove image");
+  await page.reload();
+  await expect(button(page, "Browse files")).toBeVisible();
+  expect(runs).toBe(2);
 });

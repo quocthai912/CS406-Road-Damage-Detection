@@ -144,6 +144,9 @@ test("all samples from both screens wait for Analyze image", async ({
       await page.goto(start);
       await expect(page.getByText("Model ready")).toBeVisible();
       const before = count();
+      if (start === "/image") {
+        await page.getByRole("button", { name: "New image" }).click();
+      }
       await page.locator(".card").nth(i).click();
       await expect(page.getByText(id + ".png", { exact: true })).toBeVisible();
       await expect(page.getByText("Ready to analyze")).toBeVisible();

@@ -130,7 +130,13 @@ function Row({ item, open }: { item: Entry; open: (action: Action) => void }) {
   );
 }
 
-export function HistoryPage({ video }: { video: ReturnType<typeof useVideo> }) {
+export function HistoryPage({
+  video,
+  forgetImage,
+}: {
+  video: ReturnType<typeof useVideo>;
+  forgetImage: (id?: string) => void;
+}) {
   const navigate = useNavigate();
   const [filters, set] = useState<typeof initial>(
     () => JSON.parse(sessionStorage.getItem(storage) ?? "null") ?? initial,
@@ -214,6 +220,7 @@ export function HistoryPage({ video }: { video: ReturnType<typeof useVideo> }) {
         item ? "/" + item.id : "?revision_id=" + confirmed.current!.revision,
       );
       video.forget(item?.id);
+      if (!item || item.kind === "image") forgetImage(item?.id);
       if (!item || total === 1) set(initial);
       show(undefined);
       refresh();

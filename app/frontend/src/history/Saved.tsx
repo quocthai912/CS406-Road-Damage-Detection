@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ImageAnalysis } from "../image/ImageAnalysis";
+import { SavedImageAnalysis } from "../image/ImageAnalysis";
 import { VideoAnalysis } from "../video/VideoAnalysis";
+import type { useAnalysis } from "../image/useAnalysis";
 import type { useVideo } from "../video/useVideo";
 import type { useModel } from "../useModel";
 import type { Job } from "../video/types";
@@ -11,7 +12,9 @@ export function Saved({
   model,
   video,
   kind,
+  image,
 }: {
+  image: ReturnType<typeof useAnalysis>;
   model: ReturnType<typeof useModel>;
   video: ReturnType<typeof useVideo>;
   kind: "image" | "video";
@@ -58,7 +61,15 @@ export function Saved({
         </div>
       </div>
     );
-  if ("source" in data) return <ImageAnalysis model={model} saved={data} />;
+  if ("source" in data)
+    return (
+      <SavedImageAnalysis
+        key={data.result.id}
+        model={model}
+        saved={data}
+        active={image}
+      />
+    );
   const busy = !!(video.active || video.transfer);
   return (
     <VideoAnalysis

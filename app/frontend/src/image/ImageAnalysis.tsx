@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   ArrowDownToLine,
   CircleCheck,
@@ -19,24 +19,50 @@ import { ModelGate, Thresholds } from "./Settings";
 import { Viewer } from "./Viewer";
 import { Results } from "./Results";
 import { Export } from "./Export";
-import { labels, type Settings } from "./types";
+import { samples, type Settings } from "./types";
 import "./image.css";
 
 import type { SavedImage } from "../history/api";
-type Props = { saved?: SavedImage; model: ReturnType<typeof useModel> };
-export function ImageAnalysis({ model, saved }: Props) {
-  const location = useLocation();
-  return <Workspace key={location.key} model={model} saved={saved} />;
+type Props = {
+  session: ReturnType<typeof useAnalysis>;
+  model: ReturnType<typeof useModel>;
+  reviewingWhileBusy?: boolean;
+};
+
+// Opening History is a separate review and must not replace an ongoing analysis.
+export function SavedImageAnalysis({
+  model,
+  saved,
+  active,
+}: Pick<Props, "model"> & { saved: SavedImage; active: Props["session"] }) {
+  const navigate = useNavigate();
+  const review = useAnalysis(model.state === "ready", saved);
+  const busy = active.pending || active.decoding;
+  return (
+    <ImageAnalysis
+      model={model}
+      reviewingWhileBusy={busy}
+      session={{
+        ...review,
+        clear: () => {
+          if (!busy) active.clear();
+        },
+        run: async (settings) => {
+          if (busy) return;
+          void active.run(settings, saved);
+          navigate("/image", { replace: true });
+        },
+      }}
+    />
+  );
 }
-function Workspace({ model, saved }: Props) {
+export function ImageAnalysis({ model, session, reviewingWhileBusy }: Props) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const picker = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [draft, setDraft] = useState<Settings>();
-  const [selected, setSelected] = useState<string | null>(null);
   const [hovered, hover] = useState<string | null>(null);
-  const [enabled, filter] = useState(labels.map(() => true));
   const ready = model.state === "ready";
   const {
     source,
@@ -49,12 +75,27 @@ function Workspace({ model, saved }: Props) {
     decoding,
     choose,
     run,
-  } = useAnalysis(params.get("sample"), ready, saved);
+    selected,
+    setSelected,
+    enabled,
+    filter,
+  } = session;
+  const sample = samples.find((item) => item.id === params.get("sample"));
+  useEffect(() => {
+    if (sample) void choose(sample);
+  }, [sample, choose]);
+  function consumeSample() {
+    if (sample) navigate("/image", { replace: true });
+  }
   const visible =
     result?.detections.filter((item) => enabled[item.class_id]) ?? [];
   const busy = pending || decoding;
   const completed = result && !pending;
-  const reset = () => navigate("/image", { replace: true });
+  function reset() {
+    session.clear();
+    hover(null);
+    navigate("/image", { replace: true });
+  }
   function select(id: string | null) {
     setSelected(id);
     hover(null);
@@ -63,7 +104,7 @@ function Workspace({ model, saved }: Props) {
   const change = (files: File[]) => {
     if (files.length) {
       select(null);
-      filter(labels.map(() => true));
+      consumeSample();
       void choose(files);
     }
   };
@@ -99,7 +140,10 @@ function Workspace({ model, saved }: Props) {
         <button
           className="ia-btn primary"
           disabled={!ready || busy}
-          onClick={() => run()}
+          onClick={() => {
+            consumeSample();
+            void run();
+          }}
         >
           {pending ? (
             <>
@@ -249,6 +293,7 @@ function Workspace({ model, saved }: Props) {
             <div className="ia-view">
               <Viewer
                 key={result?.id ?? source.image.src}
+                display={session.display}
                 name={source.file.name}
                 image={source.image}
                 detections={completed ? visible : []}
@@ -281,7 +326,7 @@ function Workspace({ model, saved }: Props) {
                       <button
                         className="ia-link"
                         disabled={!ready}
-                        onClick={() => run()}
+                        onClick={() => void run()}
                       >
                         Try again
                       </button>
@@ -312,7 +357,12 @@ function Workspace({ model, saved }: Props) {
           value={draft}
           change={setDraft}
           close={() => setDraft(undefined)}
-          locked={!ready || busy}
+          locked={!ready || busy || reviewingWhileBusy}
+          explanation={
+            reviewingWhileBusy
+              ? "Wait for the current image analysis to finish before running another."
+              : undefined
+          }
           apply={() => {
             setDraft(undefined);
             if (
