@@ -395,9 +395,11 @@
 }
 .hs-toast {
   position: fixed;
-  bottom: 3vh;
-  left: 50%;
-  transform: translateX(-50%);
+  right: var(--pad);
+  bottom: 1.6vw;
+  z-index: 30;
+  max-width: 90vw;
+  pointer-events: none;
   padding: 14px 20px;
   background: var(--ink);
   color: white;
