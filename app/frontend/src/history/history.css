@@ -112,16 +112,21 @@
   box-shadow: 0 0 0 3px #103dfa15;
 }
 .hs-sort[data-state="open"],
-.hs-options button:hover,
 .hs-icon:hover {
   background: var(--soft);
   color: var(--blue);
 }
 .hs-options {
+  display: grid;
+  gap: 4px;
   padding: 6px;
   z-index: 5;
   width: max(185px, 14vw);
   box-shadow: 0 10px 32px #05163722;
+}
+.hs-options button[aria-pressed="false"]:hover {
+  background: #f5f7fb;
+  color: var(--blue);
 }
 .hs-options button {
   display: flex;
