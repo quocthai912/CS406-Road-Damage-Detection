@@ -269,6 +269,9 @@
   min-height: 62dvh;
   padding: 20px;
 }
+.hs-empty .ia-symbol .lucide-history {
+  height: auto;
+}
 .hs-empty p {
   max-width: 100%;
 }
