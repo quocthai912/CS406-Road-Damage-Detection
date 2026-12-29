@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from "react";
+import { defaults, type Settings } from "../image/types";
+import { jobs, release, upload, watch } from "./api";
+import type { Job, Video } from "./types";
+
+type Session = {
+  source?: Video;
+  settings: Settings;
+  job?: Job;
+  previous?: Job;
+  active?: string;
+  error?: string;
+};
+const key = "roadvision.video";
+function read(): Session {
+  const saved = sessionStorage.getItem(key);
+  return saved ? JSON.parse(saved) : { settings: defaults };
+}
+
+export function useVideo() {
+  const [state, set] = useState(read);
+  const { source, job, previous, settings, active } = state;
+  const [sending, send] = useState(false);
+  const [lost, disconnect] = useState(false);
+  const [cancelling, cancelPending] = useState(false);
+  const [transfer, show] = useState<{
+    name: string;
+    size: number;
+    fraction: number;
+  }>();
+  const [invalid, fail] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  const [attempt, refresh] = useState(0);
+  useEffect(() => {
+    sessionStorage.setItem(key, JSON.stringify(state));
+  }, [state]);
+  useEffect(() => {
+    if (!active || sending) return;
+    return watch(
+      active,
+      (next) => {
+        const finished = ["completed", "cancelled", "failed"].includes(
+          next.status,
+        );
+        set((s) =>
+          s.active !== next.id
+            ? s
+            : {
+                ...s,
+                job: next,
+                active: finished ? undefined : s.active,
+                previous: next.status === "completed" ? undefined : s.previous,
+              },
+        );
+      },
+      disconnect,
+      () => {
+        disconnect(false);
+        set((s) =>
+          s.active !== active
+            ? s
+            : {
+                ...s,
+                active: undefined,
+                job: undefined,
+                error:
+                  "This job is no longer available. Retry if the source is still available, or choose the video again.",
+              },
+        );
+      },
+    );
+  }, [active, sending, attempt]);
+
+  function clear() {
+    if (active) return;
+    if (source && !previous && job?.status !== "completed") release(source.id);
+    set({ settings });
+    fail("");
+  }
+  async function choose(files: FileList) {
+    if (active || controller.current || !files.length) return;
+    const file = files[0];
+    fail("");
+    if (files.length !== 1) return fail("Choose one video at a time.");
+    if (!file.size || !/[.](mp4|webm|mov)$/i.test(file.name))
+      return fail(file.name + " — Choose a non-empty MP4, MOV or WebM file.");
+    const control = (controller.current = new AbortController());
+    show({ name: file.name, size: file.size, fraction: 0 });
+    try {
+      const video = await upload(file, control.signal, (fraction) =>
+        show((t) => t && { ...t, fraction }),
+      );
+      if (!control.signal.aborted) {
+        if (source && !previous && job?.status !== "completed")
+          release(source.id);
+        set({ settings, source: video });
+      }
+    } catch (e) {
+      if (!control.signal.aborted)
+        fail(file.name + " — " + (e as Error).message);
+    } finally {
+      controller.current = null;
+      show(undefined);
+    }
+  }
+
+  async function run({ conf, iou }: Settings) {
+    if (active || !source || sending || controller.current) return;
+    const id = crypto.randomUUID();
+    send(true);
+    disconnect(false);
+    fail("");
+    set({
+      source,
+      settings: { conf, iou },
+      active: id,
+      previous: job?.status === "completed" ? job : previous,
+    });
+    try {
+      const res = await fetch(jobs, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, video_id: source.id, conf, iou }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (
+        (res.status >= 400 && res.status < 500) ||
+        [503, 507].includes(res.status)
+      ) {
+        const body = await res.json();
+        set((s) => ({
+          ...s,
+          active: undefined,
+          error:
+            typeof body.detail === "string"
+              ? body.detail
+              : "Unable to start analysis. Check your video and settings.",
+        }));
+      } else if (!res.ok) disconnect(true);
+    } catch {
+      disconnect(true);
+    } finally {
+      send(false);
+    }
+  }
+  async function cancel() {
+    if (!active || cancelling) return;
+    cancelPending(true);
+    try {
+      const res = await fetch(jobs + "/" + active + "/cancel", {
+        method: "POST",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) disconnect(true);
+    } catch {
+      disconnect(true);
+    } finally {
+      cancelPending(false);
+      refresh((n) => n + 1);
+    }
+  }
+  return {
+    ...state,
+    invalid,
+    transfer,
+    choose,
+    clear,
+    run,
+    cancel,
+    lost,
+    cancelling,
+    sending,
+    abort: () => controller.current?.abort(),
+    change: (settings: Settings) => set((s) => ({ ...s, settings })),
+    restore: () => {
+      if (previous)
+        set({
+          source,
+          job: previous,
+          settings: { conf: previous.config.conf, iou: previous.config.iou },
+        });
+    },
+  };
+}

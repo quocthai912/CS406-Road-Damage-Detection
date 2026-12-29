@@ -4,6 +4,8 @@ import { LayoutDashboard, Image, Video, History } from "lucide-react";
 import { ModelStatus } from "./components/ModelStatus";
 import { Overview } from "./Overview";
 import { ImageAnalysis } from "./image/ImageAnalysis";
+import { VideoAnalysis } from "./video/VideoAnalysis";
+import { useVideo } from "./video/useVideo";
 import { useModel } from "./useModel";
 import "./theme.css";
 import "./overview.css";
@@ -17,6 +19,7 @@ const pages = [
 ];
 function App() {
   const model = useModel();
+  const video = useVideo();
   return (
     <BrowserRouter>
       <header className="flex items-center justify-between bg-white">
@@ -44,6 +47,8 @@ function App() {
                   <Overview />
                 ) : path === "/image" ? (
                   <ImageAnalysis model={model} />
+                ) : path === "/video" ? (
+                  <VideoAnalysis model={model} video={video} />
                 ) : (
                   <h1 className="page-title">{title}</h1>
                 )

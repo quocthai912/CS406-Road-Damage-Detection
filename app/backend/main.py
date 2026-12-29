@@ -7,6 +7,9 @@ from fastapi import FastAPI, HTTPException, Request
 
 from analysis import Analysis, analyze, read_upload
 from runtime import Status, load_model, log
+from video import Videos
+from video_api import router
+from video_export import export_router
 
 
 class ModelService:
@@ -37,14 +40,18 @@ async def lifespan(app: FastAPI):
     # A cancelled HTTP request may leave inference running in its worker.
     # Keep a single worker per predictor even in that case.
     app.state.worker = ThreadPoolExecutor(max_workers=1)
+    app.state.videos = Videos()
     try:
         yield
     finally:
+        await app.state.videos.close()
         await app.state.service.task
         await asyncio.to_thread(app.state.worker.shutdown, cancel_futures=True)
 
 
 app = FastAPI(title="RoadVision", lifespan=lifespan)
+app.include_router(router)
+app.include_router(export_router)
 
 
 @app.get("/api/model/status")

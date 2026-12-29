@@ -14,10 +14,7 @@ async function addInter(doc: jsPDF, style: "normal" | "bold") {
   doc.addFont(name, "Inter", style);
 }
 
-export async function report(
-  { result, detections }: ExportData,
-  canvas: HTMLCanvasElement,
-) {
+export async function reportPage(kind: "image" | "video", name: string) {
   const pdf = new jsPDF({
     unit: "pt",
     format: "a4",
@@ -36,7 +33,7 @@ export async function report(
   mark.height = 120;
   mark.getContext("2d")!.drawImage(logo, 0, 0, 500, 120);
   pdf.setProperties({
-    title: "RoadVision image analysis",
+    title: "RoadVision " + kind + " analysis",
     author: "RoadVision",
   });
   const ink = "#051637",
@@ -60,13 +57,12 @@ export async function report(
   const rule = (y: number) => pdf.setDrawColor("#dce3ee").line(36, y, 559, y);
   function header() {
     pdf.addImage(mark, "PNG", 36, 27, 125, 30, "logo");
-    text("IMAGE ANALYSIS", 559, 45, 10, true, primary, true);
+    text(kind.toUpperCase() + " ANALYSIS", 559, 45, 10, true, primary, true);
     rule(69);
   }
   header();
-  const { config, image } = result;
   pdf.setFont("Inter", "bold").setFontSize(11);
-  let filename = image.name.replace(/[\r\n\t]/g, " ");
+  let filename = name.replace(/[\r\n\t]/g, " ");
   if (pdf.getTextWidth(filename) > 390) {
     const end = filename.slice(-15);
     let start = filename.slice(0, -15);
@@ -75,6 +71,18 @@ export async function report(
     filename = start + "…" + end;
   }
   text(filename, 36, 98, 11, true);
+  return { pdf, text, rule, header, muted, ink, primary };
+}
+
+export async function report(
+  { result, detections }: ExportData,
+  canvas: HTMLCanvasElement,
+) {
+  const { config, image } = result;
+  const { pdf, text, rule, header, muted, ink, primary } = await reportPage(
+    "image",
+    image.name,
+  );
   text(
     image.width + " × " + image.height + " px",
     559,

@@ -5,7 +5,7 @@ import { defaults, type Settings } from "./types";
 import type { useModel } from "../useModel";
 import config from "../../../model.json";
 
-function Modal({
+export function Modal({
   children,
   close,
   title,
@@ -83,8 +83,18 @@ type Props = {
   locked?: boolean;
   close?: () => void;
   apply?: () => void;
+  explanation?: string;
+  unchanged?: boolean;
 };
-export function Thresholds({ value, change, locked, close, apply }: Props) {
+export function Thresholds({
+  value,
+  change,
+  locked,
+  close,
+  apply,
+  explanation,
+  unchanged,
+}: Props) {
   const content = (
     <>
       <div className="ia-split">
@@ -152,14 +162,21 @@ export function Thresholds({ value, change, locked, close, apply }: Props) {
     <Modal title="Analysis settings" close={close}>
       {content}
       <hr />
-      <p>Apply these thresholds to run a new analysis on this image.</p>
+      <p>
+        {explanation ??
+          "Apply these thresholds to run a new analysis on this image."}
+      </p>
       <hr />
       <div className="ia-split">
         <button className="ia-btn" onClick={close}>
           <X />
           Cancel
         </button>
-        <button className="ia-btn primary" disabled={locked} onClick={apply}>
+        <button
+          className="ia-btn primary"
+          disabled={locked || unchanged}
+          onClick={apply}
+        >
           <RefreshCw />
           Apply &amp; reanalyze
         </button>

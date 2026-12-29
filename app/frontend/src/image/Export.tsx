@@ -5,15 +5,11 @@ import {
   FileText,
   Image,
   LoaderCircle,
+  type LucideIcon,
   Table2,
   X,
 } from "lucide-react";
-import {
-  createFile,
-  download,
-  type ExportData,
-  type Format,
-} from "./exportFile";
+import { createFile, download, type ExportData } from "./exportFile";
 import "./export.css";
 
 const formats = [
@@ -23,12 +19,33 @@ const formats = [
 ] as const;
 
 export function Export(data: ExportData) {
+  const count = data.detections.length;
+  return (
+    <ExportDialog
+      formats={formats}
+      description={`Choose a format for ${data.result.image.name}.`}
+      scope={`Includes ${count} visible detection${count === 1 ? "" : "s"} at original resolution.`}
+      prepare={(format) => createFile(format, data)}
+    />
+  );
+}
+
+export function ExportDialog<T extends string>({
+  formats,
+  description,
+  scope,
+  prepare,
+}: {
+  formats: readonly (readonly [T, string, LucideIcon])[];
+  description: string;
+  scope: string;
+  prepare: (format: T, signal: AbortSignal) => Promise<File>;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const current = useRef<AbortController | null>(null);
-  const [format, setFormat] = useState<Format>("PNG");
+  const [format, setFormat] = useState<T>(formats[0][0]);
   const [status, setStatus] = useState<"idle" | "busy" | "error">("idle");
   const [notice, setNotice] = useState("");
-  const count = data.detections.length;
   const busy = status === "busy";
 
   useEffect(() => () => current.current?.abort(), []);
@@ -51,7 +68,7 @@ export function Export(data: ExportData) {
     current.current = task;
     setStatus("busy");
     try {
-      const file = await createFile(format, data);
+      const file = await prepare(format, task.signal);
       if (task.signal.aborted) return;
       download(file);
       setNotice(file.name);
@@ -91,7 +108,7 @@ export function Export(data: ExportData) {
               <X />
             </button>
           </div>
-          <p>Choose a format for {data.result.image.name}.</p>
+          <p>{description}</p>
           <fieldset disabled={busy} aria-label="Export format">
             {formats.map(([type, label, Icon]) => (
               <label key={type}>
@@ -117,10 +134,7 @@ export function Export(data: ExportData) {
               Export failed. Your analysis is still available.
             </div>
           ) : (
-            <p>
-              Includes {count} visible detection{count === 1 ? "" : "s"} at
-              original resolution.
-            </p>
+            <p>{scope}</p>
           )}
           <div className="export-actions">
             <button className="ia-btn" onClick={close}>

@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
+  globalSetup: "./tests/setup.mjs",
   testDir: "tests",
   use: {
     channel: "chrome",
