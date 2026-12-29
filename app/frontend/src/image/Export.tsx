@@ -35,7 +35,9 @@ export function ExportDialog<T extends string>({
   description,
   scope,
   prepare,
+  history,
 }: {
+  history?: { close: () => void; started: (name: string) => void };
   formats: readonly (readonly [T, string, LucideIcon])[];
   description: string;
   scope: string;
@@ -55,10 +57,14 @@ export function ExportDialog<T extends string>({
     return () => clearTimeout(timeout);
   }, [notice]);
 
+  useEffect(() => {
+    if (history) dialog.current?.showModal();
+  }, []);
   function close() {
     current.current?.abort();
     current.current = null;
     dialog.current?.close();
+    history?.close();
     setStatus("idle");
   }
 
@@ -71,7 +77,8 @@ export function ExportDialog<T extends string>({
       const file = await prepare(format, task.signal);
       if (task.signal.aborted) return;
       download(file);
-      setNotice(file.name);
+      if (history) history.started(file.name);
+      else setNotice(file.name);
       close();
     } catch {
       if (task.signal.aborted) return;
@@ -82,16 +89,18 @@ export function ExportDialog<T extends string>({
 
   return (
     <>
-      <button
-        className="ia-btn primary"
-        onClick={() => {
-          setNotice("");
-          dialog.current?.showModal();
-        }}
-      >
-        <Download />
-        Export results
-      </button>
+      {!history && (
+        <button
+          className="ia-btn primary"
+          onClick={() => {
+            setNotice("");
+            dialog.current?.showModal();
+          }}
+        >
+          <Download />
+          Export results
+        </button>
+      )}
       <dialog
         className="export-dialog"
         aria-labelledby="export-title"
@@ -103,7 +112,9 @@ export function ExportDialog<T extends string>({
       >
         <div>
           <div className="export-heading">
-            <h2 id="export-title">Export results</h2>
+            <h2 id="export-title">
+              {history ? "Download results" : "Export results"}
+            </h2>
             <button title="Close" aria-label="Close" onClick={close}>
               <X />
             </button>

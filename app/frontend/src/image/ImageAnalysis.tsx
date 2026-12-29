@@ -22,12 +22,13 @@ import { Export } from "./Export";
 import { labels, type Settings } from "./types";
 import "./image.css";
 
-type Props = { model: ReturnType<typeof useModel> };
-export function ImageAnalysis({ model }: Props) {
+import type { SavedImage } from "../history/api";
+type Props = { saved?: SavedImage; model: ReturnType<typeof useModel> };
+export function ImageAnalysis({ model, saved }: Props) {
   const location = useLocation();
-  return <Workspace key={location.key} model={model} />;
+  return <Workspace key={location.key} model={model} saved={saved} />;
 }
-function Workspace({ model }: Props) {
+function Workspace({ model, saved }: Props) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const picker = useRef<HTMLInputElement>(null);
@@ -48,7 +49,7 @@ function Workspace({ model }: Props) {
     decoding,
     choose,
     run,
-  } = useAnalysis(params.get("sample"), ready);
+  } = useAnalysis(params.get("sample"), ready, saved);
   const visible =
     result?.detections.filter((item) => enabled[item.class_id]) ?? [];
   const busy = pending || decoding;

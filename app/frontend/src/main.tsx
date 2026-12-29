@@ -6,6 +6,8 @@ import { Overview } from "./Overview";
 import { ImageAnalysis } from "./image/ImageAnalysis";
 import { VideoAnalysis } from "./video/VideoAnalysis";
 import { useVideo } from "./video/useVideo";
+import { HistoryPage } from "./history/HistoryPage";
+import { Saved } from "./history/Saved";
 import { useModel } from "./useModel";
 import "./theme.css";
 import "./overview.css";
@@ -38,6 +40,14 @@ function App() {
       </header>
       <main>
         <Routes>
+          <Route
+            path="/image/:id"
+            element={<Saved model={model} video={video} kind="image" />}
+          />
+          <Route
+            path="/video/:id"
+            element={<Saved model={model} video={video} kind="video" />}
+          />
           {pages.map(({ path, title }) => (
             <Route
               key={path}
@@ -49,6 +59,8 @@ function App() {
                   <ImageAnalysis model={model} />
                 ) : path === "/video" ? (
                   <VideoAnalysis model={model} video={video} />
+                ) : path === "/history" ? (
+                  <HistoryPage video={video} />
                 ) : (
                   <h1 className="page-title">{title}</h1>
                 )

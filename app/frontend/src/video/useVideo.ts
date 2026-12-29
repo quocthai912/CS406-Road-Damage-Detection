@@ -31,6 +31,24 @@ export function useVideo() {
   const [invalid, fail] = useState("");
   const controller = useRef<AbortController | null>(null);
   const [attempt, refresh] = useState(0);
+  // A browser tab can outlive its server session or a deletion in another tab.
+  useEffect(() => {
+    if (!job || job.status !== "completed" || active) return;
+    const control = new AbortController();
+    const check = () =>
+      fetch(jobs + "/" + job.id, { signal: control.signal, cache: "no-store" })
+        .then((res) => {
+          if (res.status === 404 && !control.signal.aborted)
+            set((s) => (s.job?.id === job.id ? { settings: s.settings } : s));
+        })
+        .catch(() => {});
+    void check();
+    window.addEventListener("focus", check);
+    return () => {
+      control.abort();
+      window.removeEventListener("focus", check);
+    };
+  }, [job, active]);
   useEffect(() => {
     sessionStorage.setItem(key, JSON.stringify(state));
   }, [state]);
@@ -104,7 +122,8 @@ export function useVideo() {
     }
   }
 
-  async function run({ conf, iou }: Settings) {
+  async function run({ conf, iou }: Settings, saved?: Job) {
+    const source = saved?.video ?? state.source;
     if (active || !source || sending || controller.current) return;
     const id = crypto.randomUUID();
     send(true);
@@ -114,7 +133,7 @@ export function useVideo() {
       source,
       settings: { conf, iou },
       active: id,
-      previous: job?.status === "completed" ? job : previous,
+      previous: saved ?? (job?.status === "completed" ? job : previous),
     });
     try {
       const res = await fetch(jobs, {
@@ -170,6 +189,14 @@ export function useVideo() {
     lost,
     cancelling,
     sending,
+    forget: (id?: string) =>
+      set((s) => {
+        const removed = (j?: Job) =>
+          j?.status === "completed" && (!id || j.id === id);
+        if (removed(s.job)) return { settings: s.settings };
+        if (removed(s.previous)) return { ...s, previous: undefined };
+        return s;
+      }),
     abort: () => controller.current?.abort(),
     change: (settings: Settings) => set((s) => ({ ...s, settings })),
     restore: () => {

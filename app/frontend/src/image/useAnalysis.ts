@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { analyze, decode, InputError, type Source } from "./api";
 import { defaults, samples, type Analysis, type Settings } from "./types";
 
-export function useAnalysis(sampleId: string | null, ready: boolean) {
-  const [source, setSource] = useState<Source>();
-  const [result, setResult] = useState<Analysis>();
-  const [settings, setSettings] = useState(defaults);
+export function useAnalysis(
+  sampleId: string | null,
+  ready: boolean,
+  saved?: import("../history/api").SavedImage,
+) {
+  const [source, setSource] = useState<Source | undefined>(saved?.source);
+  const [result, setResult] = useState<Analysis | undefined>(saved?.result);
+  const [settings, setSettings] = useState<Settings>(
+    saved?.result.config ?? defaults,
+  );
   const [inputError, setInputError] = useState<InputError>();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -63,9 +69,13 @@ export function useAnalysis(sampleId: string | null, ready: boolean) {
   }
   useEffect(() => {
     const sample = samples.find((item) => item.id === sampleId);
-    if (sample) void choose(sample);
-    return () => current.current?.abort();
-  }, [sampleId]);
+    if (saved) current.current = new AbortController();
+    else if (sample) void choose(sample);
+    // A submitted analysis belongs to the session even after navigation.
+    return () => {
+      if (!sending.current) current.current?.abort();
+    };
+  }, [sampleId, saved]);
 
   async function run(next: Settings = settings) {
     const signal = current.current?.signal;
@@ -84,6 +94,7 @@ export function useAnalysis(sampleId: string | null, ready: boolean) {
     setError("");
     try {
       const analysis = await analyze(source, next, signal);
+      window.dispatchEvent(new Event("roadvision:image-saved"));
       if (!signal.aborted) setResult(analysis);
     } catch (e) {
       if (!signal.aborted)

@@ -150,8 +150,12 @@ def transcode(path, output, cancel, shape, rate, origin, audio):
 
     with av.open(output) as check:
         stream = check.streams.video[0]
-        if stream.frames != len(times) or next(check.decode(stream), None) is None:
+        first = next(check.decode(stream), None)
+        if stream.frames != len(times) or first is None:
             raise HTTPException(422, "Could not validate the preview.")
+        thumb = first.to_image()
+        thumb.thumbnail((320, 320))
+        thumb.save(output.parent / "thumb.jpg", quality=86)
         if audio and not check.streams.audio:
             raise ValueError("No compatible audio packets")
     return [float(tick * CLOCK) for tick in times], float(duration)

@@ -26,6 +26,7 @@ import { Export } from "./Export";
 import "./video.css";
 
 type Props = {
+  reviewingWhileBusy?: boolean;
   model: ReturnType<typeof useModel>;
   video: ReturnType<typeof useVideo>;
 };
@@ -217,7 +218,7 @@ function Hardware({ model, video }: Props) {
   );
 }
 
-export function VideoAnalysis({ model, video: v }: Props) {
+export function VideoAnalysis({ model, video: v, reviewingWhileBusy }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const [confirm, ask] = useState<string>();
   const [draft, edit] = useState<Settings>();
@@ -297,7 +298,11 @@ export function VideoAnalysis({ model, video: v }: Props) {
           <div className="ia-row">
             <button className="ia-btn" onClick={v.clear}>
               <Video />
-              {result ? "New video" : "Change video"}
+              {reviewingWhileBusy
+                ? "Return to video"
+                : result
+                  ? "New video"
+                  : "Change video"}
             </button>
             {result && <Export job={result} />}
           </div>
@@ -428,13 +433,15 @@ export function VideoAnalysis({ model, video: v }: Props) {
         <Thresholds
           value={draft}
           change={edit}
-          locked={!ready}
+          locked={!ready || reviewingWhileBusy}
           unchanged={draft.conf === settings.conf && draft.iou === settings.iou}
           close={() => edit(undefined)}
           explanation={
-            "Changing thresholds requires a new run on all " +
-            result.processed +
-            " frames. Your previous results remain available until it succeeds."
+            reviewingWhileBusy
+              ? "Finish the current video task before changing thresholds."
+              : "Changing thresholds requires a new run on all " +
+                result.processed +
+                " frames. Your previous results remain available until it succeeds."
           }
           apply={() => {
             edit(undefined);

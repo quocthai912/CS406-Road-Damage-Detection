@@ -9,7 +9,7 @@ const formats = [
   ["PDF", "Analysis report", FileText],
 ] as const;
 
-async function prepare(
+export async function prepare(
   job: Job,
   format: (typeof formats)[number][0],
   signal: AbortSignal,

@@ -6,6 +6,7 @@ from time import perf_counter
 from fastapi import FastAPI, HTTPException, Request
 
 from analysis import Analysis, analyze, read_upload
+from history import History, router as history_router
 from runtime import Status, load_model, log
 from video import Videos
 from video_api import router
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI):
     # Keep a single worker per predictor even in that case.
     app.state.worker = ThreadPoolExecutor(max_workers=1)
     app.state.videos = Videos()
+    app.state.history = History(app.state.videos)
     try:
         yield
     finally:
@@ -51,6 +53,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="RoadVision", lifespan=lifespan)
 app.include_router(router)
+app.include_router(history_router)
 app.include_router(export_router)
 
 
@@ -73,9 +76,11 @@ async def analyze_image(request: Request) -> Analysis:
         raise HTTPException(503, "The model is not ready. Check model status and retry.")
     async with read_upload(request) as (file, config):
         try:
-            return await asyncio.get_running_loop().run_in_executor(
+            result = await asyncio.get_running_loop().run_in_executor(
                 app.state.worker, analyze, service.model, file, config, start
             )
+            await app.state.history.add_image(result, file.file)
+            return result
         except HTTPException:
             raise
         except Exception as exc:

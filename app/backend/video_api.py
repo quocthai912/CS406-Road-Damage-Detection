@@ -86,6 +86,8 @@ async def analyze(request: Request, body: Start):
     if str(body.id) not in store.jobs:
         store.source(str(body.video_id))
         await store.reserve(str(body.video_id))
+    if str(body.id) in request.app.state.history.images:
+        raise HTTPException(409, "Analysis ID is already in use.")
     return store.start(request.app.state, body).snapshot()
 
 
@@ -122,7 +124,13 @@ async def events(request: Request, key: str):
 async def frames(request: Request, key: str, start: int = Query(0, ge=0),
                  limit: int = Query(120, ge=1, le=300)):
     job = request.app.state.videos.completed(key)
-    return Response(await asyncio.to_thread(job.read, start, limit), media_type="application/json")
+    job.readers += 1
+    try:
+        return Response(await asyncio.to_thread(job.read, start, limit), media_type="application/json")
+    except FileNotFoundError as exc:
+        raise HTTPException(410, "Frame metadata is unavailable.") from exc
+    finally:
+        job.readers -= 1
 
 
 @router.get("/jobs/{key}/timeline")
@@ -140,7 +148,21 @@ async def preview_times(request: Request, key: str):
 async def media(request: Request, key: str):
     store = request.app.state.videos
     store.source(key)
-    return FileResponse(store.root / key / "preview.mp4", media_type="video/mp4")
+    path = store.root / key / "preview.mp4"
+    if not path.is_file():
+        raise HTTPException(410, "Video file unavailable.")
+    store.streaming[key] = store.streaming.get(key, 0) + 1
+
+    class Media(FileResponse):
+        async def __call__(self, scope, receive, send):
+            try:
+                await super().__call__(scope, receive, send)
+            finally:
+                store.streaming[key] -= 1
+                if not store.streaming[key]:
+                    del store.streaming[key]
+
+    return Media(path, media_type="video/mp4")
 
 
 @router.get("/{key}")

@@ -110,7 +110,8 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(self.client.post(self.job + "/cancel").json(), data)
         self.assertEqual(self.client.post(JOBS, json=self.body).json(), data)
         self.assertEqual(self.predict.call_count, 4)
-        self.client.delete(self.url).raise_for_status()
+        self.assertEqual(self.client.delete(self.url).status_code, 409)
+        self.client.delete("/api/history/" + self.body["id"]).raise_for_status()
         self.assertEqual(self.client.get(self.job).status_code, 404)
         self.assertFalse(any(self.store.root.iterdir()))
 

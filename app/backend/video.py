@@ -74,6 +74,7 @@ class Job:
         self.started = monotonic()
         self.finished = None
         self.exporting = False
+        self.readers = 0
         self.touched = self.started
 
     @property
@@ -179,6 +180,8 @@ class Videos:
         self.root = Path(self.temp.name)
         self.sources: dict[str, tuple[Video, list[float]]] = {}
         self.touched = {}
+        self.streaming = {}
+        self.retired = set()
         self.uploads: dict[str, Event] = {}
         self.jobs: dict[str, Job] = {}
         self.task = None
@@ -203,18 +206,18 @@ class Videos:
             raise HTTPException(409, "Wait for analysis to finish.")
         return job
 
+    def usage(self):
+        total = 0
+        for path in self.root.rglob("*"):
+            try:
+                total += path.stat().st_size
+            except FileNotFoundError:
+                pass  # A download finished and its temporary file was removed.
+        return total
+
     async def reserve(self, protected=None):
         """Expire least recently used, inactive clips without touching a rerun's source."""
-        def usage():
-            total = 0
-            for path in self.root.rglob("*"):
-                try:
-                    total += path.stat().st_size
-                except FileNotFoundError:
-                    pass  # A download finished and its temporary file was removed.
-            return total
-
-        while (not protected and len(self.sources) >= 16) or await asyncio.to_thread(usage) >= SESSION_BYTES:
+        while (not protected and len(self.sources) >= 16) or await asyncio.to_thread(self.usage) >= SESSION_BYTES:
             for key in sorted(self.sources, key=self.touched.get):
                 if key == protected:
                     continue
@@ -224,10 +227,12 @@ class Videos:
                 except HTTPException:
                     continue
             else:
-                raise HTTPException(507, "Session is full. Free up storage and retry.")
+                raise HTTPException(507, "Session is full. Delete saved results in History and retry.")
 
     def start(self, state, request):
         key, source = str(request.id), str(request.video_id)
+        if key in self.retired:
+            raise HTTPException(410, "This job is no longer available.")
         if key in self.jobs:
             job = self.get(key)
             if (job.video.id, job.config.conf, job.config.iou) != (source, request.conf, request.iou):
@@ -239,13 +244,12 @@ class Videos:
         if state.service.status.state != "ready":
             raise HTTPException(503, "Model unavailable. Check model status and retry.")
         if len(self.jobs) >= 64:
-            successful = [j for j in self.jobs.values() if j.video.id == source and j.phase == "completed"]
-            keep = successful[-1] if successful else None
-            removable = [j for j in self.jobs.values() if not j.exporting and j is not keep]
+            removable = [j for j in self.jobs.values() if j.phase in ("failed", "cancelled")]
             if not removable:
-                raise HTTPException(409, "Wait for current exports to finish.")
-            oldest = min(removable, key=lambda j: (j.phase == "completed", j.touched))
+                raise HTTPException(507, "Session is full. Delete saved videos in History and retry.")
+            oldest = min(removable, key=lambda j: j.touched)
             del self.jobs[oldest.id]
+            self.retired.add(oldest.id)
             shutil.rmtree(oldest.folder, ignore_errors=True)
         job = self.jobs[key] = Job(self.root / source, video, times, request, state.service.status.device)
         self.task = asyncio.create_task(job.run(state))
@@ -257,13 +261,20 @@ class Videos:
             return
         if key not in self.sources:
             return
-        jobs = [job for job in self.jobs.values() if job.video.id == key]
-        if any(job.status not in TERMINAL or job.exporting for job in jobs):
-            raise HTTPException(409, "Stop analysis or export before removing the video.")
-        for job in jobs:
-            del self.jobs[job.id]
+        if self.streaming.get(key) or any(
+            j.video.id == key and j.status not in ("failed", "cancelled")
+            for j in self.jobs.values()
+        ):
+            raise HTTPException(409, "This video is in use or referenced by History.")
+        await asyncio.to_thread(shutil.rmtree, self.detach(key), ignore_errors=True)
+
+    def detach(self, key):
+        for job in list(self.jobs.values()):
+            if job.video.id == key:
+                self.retired.add(job.id)
+                del self.jobs[job.id]
         del self.sources[key], self.touched[key]
-        await asyncio.to_thread(shutil.rmtree, self.root / key, ignore_errors=True)
+        return self.root / key
 
     async def expire(self):
         while True:
