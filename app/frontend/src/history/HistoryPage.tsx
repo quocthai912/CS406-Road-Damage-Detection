@@ -472,7 +472,15 @@ export function HistoryPage({ video }: { video: ReturnType<typeof useVideo> }) {
       {notice && (
         <div className="hs-toast" role="status">
           <CircleCheck />
-          {notice}
+          <span>{notice}</span>
+          <button
+            type="button"
+            title="Dismiss"
+            aria-label="Dismiss"
+            onClick={() => notify("")}
+          >
+            <X />
+          </button>
         </div>
       )}
     </div>

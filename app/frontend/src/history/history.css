@@ -408,8 +408,20 @@
   overflow-wrap: anywhere;
   box-shadow: 0 4px 20px #05163724;
 }
-.hs-toast svg {
+.hs-toast > svg {
   color: #67e5b8;
+}
+.hs-toast button {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  margin-left: 0.5vw;
+}
+.hs-toast button:is(:hover, :focus-visible) {
+  background: #ffffff24;
 }
 @media (min-width: 1001px) and (max-height: 660px) {
   .hs {

@@ -200,6 +200,11 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
       expect(await file.failure()).toBeNull();
       await expect(page.locator(".hs-toast")).toContainText("Download started");
       if (n === 9 && !i) await snap(page, 12);
+      await page
+        .locator(".hs-toast")
+        .getByRole("button", { name: "Dismiss" })
+        .click();
+      await expect(page.locator(".hs-toast")).toBeHidden();
     }
   }
   expect(inference).toBe(0);
@@ -235,6 +240,8 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
   await click("Delete result");
   await expect(page.locator(".hs-total")).toHaveText("7");
   await snap(page, 15);
+  await page.locator(".hs-toast button").press("Enter");
+  await expect(page.locator(".hs-toast")).toBeHidden();
   await click("Next page");
   for (const n of [6, 5]) {
     await rows.last().locator(".delete").click();
