@@ -1,0 +1,99 @@
+.va-page {
+  --va-height: max(480px, min(var(--workspace), calc(33.75vw + 15dvh)));
+}
+.va-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 60vw) minmax(0, 28.6vw);
+  gap: 1.4vw;
+  align-items: start;
+}
+.va-input {
+  display: grid;
+  gap: min(1.05vw, 1.6dvh);
+  align-self: stretch;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+.va-input .ia-drop {
+  min-height: min(30.7vw, 55dvh);
+  padding: 3vw;
+}
+.va-input .ia-panel {
+  padding-block: min(1.1vw, 1.9dvh);
+}
+.va-page .va-how p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: clamp(32px, 4.6dvh, 46px);
+}
+.va-how p svg {
+  color: var(--ink);
+}
+.va-meter {
+  width: min(32vw, 80%);
+  color: var(--blue);
+}
+.va-page progress {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0 0;
+  background: #e1e8f3;
+}
+.va-page progress::-webkit-progress-bar {
+  background: #e1e8f3;
+}
+.va-page progress::-webkit-progress-value {
+  background: var(--blue);
+}
+.va-page progress::-moz-progress-bar {
+  background: var(--blue);
+}
+.va-percent {
+  font-size: clamp(22px, 1.7vw, 32px);
+}
+.va-page .va-warn {
+  background: #fff4d9;
+  color: #814300;
+}
+.va-page p.va-warn {
+  padding: 10px;
+  border-radius: 8px;
+}
+.va-actions {
+  display: grid;
+  gap: min(1vw, 1.6dvh);
+}
+.va-page .va-actions p {
+  margin: 0;
+}
+.va-back {
+  margin-top: 16px;
+}
+@media (max-height: 800px) {
+  .va-page {
+    --space: 14px;
+  }
+  .va-page .ia-threshold input {
+    margin-block: 11px;
+  }
+  .va-page hr {
+    margin-block: 10px;
+  }
+}
+@media (max-width: 920px) {
+  .va-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .va-page {
+    --va-height: max(340px, calc(50vw + 120px));
+  }
+  .va-input .ia-drop {
+    min-height: 320px;
+  }
+}

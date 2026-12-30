@@ -1,0 +1,204 @@
+.rv-viewer {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--color-line);
+  border-radius: max(12px, 1vw);
+  box-shadow: 0 3px 9px #05163703;
+  font-size: clamp(14px, 1vw, 16px);
+}
+.rv-tools {
+  display: flex;
+  align-items: center;
+  padding: 0 1.1vw;
+  gap: max(7px, 0.7vw);
+  min-height: clamp(44px, 7dvh, 62px);
+}
+.rv-tools > svg {
+  flex: none;
+  width: max(16px, 1.25vw);
+  height: max(16px, 1.25vw);
+}
+.rv-tools strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-right: auto;
+}
+.rv-tools > span {
+  font-size: max(12px, 0.93vw);
+  color: var(--mut);
+  margin-right: auto;
+}
+.rv-tools b {
+  min-width: 3.4vw;
+  text-align: center;
+}
+.rv-tools button,
+.rv-stage .rv-exit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45vw;
+  font-weight: 700;
+  font-size: max(12px, 0.88vw);
+  white-space: nowrap;
+  padding: 0 0.75vw;
+  border: 1px solid #c7d2e1;
+  border-radius: max(6px, 0.45vw);
+  height: clamp(30px, 4.1dvh, 38px);
+}
+.rv-tools button svg,
+.rv-stage svg {
+  width: max(15px, 1.1vw);
+  height: max(15px, 1.1vw);
+  stroke-width: 1.9;
+}
+.rv-tools button[aria-pressed="true"],
+.rv-tools button:hover:not(:disabled) {
+  background: #edf2ff;
+  color: var(--blue);
+  border-color: #c6d5ff;
+}
+.rv-tools button:disabled {
+  cursor: default;
+}
+.rv-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #e1e8f3;
+  user-select: none;
+  touch-action: none;
+}
+.rv-stage[data-full="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--ink);
+}
+.rv-stage:focus-visible,
+.rv-box:focus-visible {
+  outline-offset: -4px;
+}
+.rv-stage[data-zoomed="true"] {
+  cursor: grab;
+}
+.rv-stage[data-zoomed="true"]:active {
+  cursor: grabbing;
+}
+.rv-stage canvas,
+.rv-overlays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rv-stage button.rv-box {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 max(2px, 0.19vw) currentColor,
+    0 0 0 1px #05163766;
+}
+.rv-stage button.rv-box:hover,
+.rv-stage button.rv-box:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.rv-tag,
+.rv-caption,
+.rv-stage .rv-exit {
+  position: absolute;
+  background: #051637f5;
+  color: white;
+  border-radius: 0.35vw;
+  font-weight: 700;
+  font-size: max(12px, 0.94vw);
+  line-height: 1.2;
+  padding: 0.43vw 0.7vw;
+  white-space: nowrap;
+}
+.rv-tag {
+  width: max-content;
+  padding: 0.35em 0.5em;
+  border-left: 0.24em solid;
+  font-variant-numeric: tabular-nums;
+}
+.rv-caption {
+  left: 1.25vw;
+  top: 1.25vw;
+  pointer-events: none;
+}
+.rv-analyzed {
+  left: auto;
+  right: 1.25vw;
+}
+.rv-stage[data-full="true"] .rv-analyzed {
+  right: max(155px, 13vw);
+}
+.rv-stage .rv-exit {
+  top: 1.1vw;
+  right: 2vw;
+  border: none;
+  z-index: 10;
+}
+.rv-stage .rv-exit:hover {
+  background: var(--blue);
+}
+.rv-divider {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 100%;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rv-divider::before {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 100%;
+  background: white;
+  box-shadow: 0 0 6px #05163799;
+}
+.rv-divider span {
+  position: relative;
+  flex: none;
+  width: clamp(32px, 2.65vw, 44px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 3px 8px #05163744;
+}
+.rv-divider:focus-visible span {
+  outline: 3px solid var(--blue);
+}
+@media (max-width: 760px) {
+  .rv-tools {
+    padding: 0 8px;
+    gap: 6px;
+  }
+  .rv-tools > svg {
+    display: none;
+  }
+  .rv-tools button {
+    padding: 0 5px;
+  }
+  .rv-tools > span {
+    font-size: 11px;
+  }
+}
