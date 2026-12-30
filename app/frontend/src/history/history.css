@@ -274,7 +274,7 @@
   min-height: 62dvh;
   padding: 20px;
 }
-.hs-empty .ia-symbol .lucide-history {
+.hs-empty .ia-symbol :is(.lucide-history, .lucide-file-search) {
   height: auto;
 }
 .hs-empty p {
