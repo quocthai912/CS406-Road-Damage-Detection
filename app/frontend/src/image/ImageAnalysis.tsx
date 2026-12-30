@@ -219,12 +219,7 @@ export function ImageAnalysis({ model, session, reviewingWhileBusy }: Props) {
                   : "Change image"}
             </button>
             {completed && (
-              <Export
-                key={result.id}
-                result={result}
-                image={source.image}
-                detections={visible}
-              />
+              <Export key={result.id} result={result} image={source.image} />
             )}
           </div>
         )}

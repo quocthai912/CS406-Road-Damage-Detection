@@ -3,7 +3,6 @@ import { colors, labels, type Analysis, type Detection } from "./types";
 export type ExportData = {
   image: HTMLImageElement;
   result: Analysis;
-  detections: Detection[];
 };
 export type Format = "PNG" | "CSV" | "PDF";
 
@@ -19,7 +18,7 @@ function csv(detections: Detection[]) {
   ].join("\r\n");
 }
 
-function annotated({ image, detections }: ExportData, scale: number) {
+function annotated({ image, result }: ExportData, scale: number) {
   const canvas = document.createElement("canvas");
   const w = (canvas.width = Math.max(
     1,
@@ -37,7 +36,7 @@ function annotated({ image, detections }: ExportData, scale: number) {
   ctx.lineWidth = thickness;
   ctx.font = "700 " + size + "px Inter";
   ctx.textBaseline = "middle";
-  const positions = detections.map((d) => {
+  const positions = result.detections.map((d) => {
     const [x, y, x2, y2] = d.box.map(
       (p, i) => p * (i % 2 ? h / image.naturalHeight : w / image.naturalWidth),
     );
@@ -90,7 +89,7 @@ export async function createFile(format: Format, data: ExportData) {
     .slice(0, 80);
   const name = "RoadVision-" + (stem || "image") + "." + format.toLowerCase();
   if (format === "CSV")
-    return new File([csv(data.detections)], name, {
+    return new File([csv(data.result.detections)], name, {
       type: "text/csv;charset=utf-8",
     });
   await document.fonts.load("700 16px Inter");

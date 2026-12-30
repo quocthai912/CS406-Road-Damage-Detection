@@ -19,12 +19,12 @@ const formats = [
 ] as const;
 
 export function Export(data: ExportData) {
-  const count = data.detections.length;
+  const count = data.result.detections.length;
   return (
     <ExportDialog
       formats={formats}
       description={`Choose a format for ${data.result.image.name}.`}
-      scope={`Includes ${count} visible detection${count === 1 ? "" : "s"} at original resolution.`}
+      scope={`All classes · ${count} detection${count === 1 ? "" : "s"}. Display filters do not affect exports.`}
       prepare={(format) => createFile(format, data)}
     />
   );

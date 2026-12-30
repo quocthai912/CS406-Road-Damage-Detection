@@ -8,7 +8,7 @@ async function contents(download: Download) {
   return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
-test("downloads follow filters and native dimensions; failure and retry preserve results", async ({
+test("downloads include all classes at native dimensions despite filters; failure and retry preserve results", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -39,20 +39,28 @@ test("downloads follow filters and native dimensions; failure and retry preserve
   }
   await open.click();
   await expect(
-    dialog.getByText("Includes " + result.detections.length, { exact: false }),
+    dialog.getByText("Display filters do not affect exports.", {
+      exact: false,
+    }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(open).toBeFocused();
   await page.getByRole("button", { name: "Zoom in" }).click();
   await page.getByRole("button", { name: "Boxes" }).click();
   await page.locator("label").filter({ hasText: "Longitudinal crack" }).click();
-  const visible = result.detections.filter((d) => d.class_id !== 0);
+  expect(result.detections.some((d) => d.class_id === 0)).toBe(true);
+  await expect(page.locator(".ia-metrics strong").first()).toHaveText(
+    String(result.detections.filter((d) => d.class_id !== 0).length),
+  );
   await open.click();
+  await expect(dialog).toContainText(
+    `All classes · ${result.detections.length} detections`,
+  );
   await dialog.getByText("Detection data").click();
   const csv = new TextDecoder().decode(await get("Download CSV"));
   expect(csv.trim().split("\r\n")).toEqual([
     "detection_id,class_id,class_name,confidence,x1,y1,x2,y2",
-    ...visible.map((d) =>
+    ...result.detections.map((d) =>
       [d.id, d.class_id, d.class_name, d.confidence, ...d.box].join(","),
     ),
   ]);

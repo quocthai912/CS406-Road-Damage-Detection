@@ -396,7 +396,6 @@ export function Inspect({
         return createFile(format, {
           image: source.image,
           result,
-          detections: result.detections,
         });
       }}
     />

@@ -75,10 +75,10 @@ export async function reportPage(kind: "image" | "video", name: string) {
 }
 
 export async function report(
-  { result, detections }: ExportData,
+  { result }: ExportData,
   canvas: HTMLCanvasElement,
 ) {
-  const { config, image } = result;
+  const { config, image, detections } = result;
   const { pdf, text, rule, header, muted, ink, primary } = await reportPage(
     "image",
     image.name,
@@ -128,7 +128,7 @@ export async function report(
       ).toFixed(2) + "%"
     : "—";
   const metrics = [
-    ["Visible detections", n + " of " + result.detections.length],
+    ["Total detections", String(n)],
     ["Avg. confidence", average],
     ["Inference", result.inference_ms.toFixed(2) + " ms"],
     ["Total processing", result.total_ms.toFixed(2) + " ms"],
@@ -164,9 +164,7 @@ export async function report(
   let y = table(593);
   if (!n)
     text(
-      result.detections.length
-        ? "All detections are hidden by filters."
-        : "No detections met the current thresholds.",
+      "No detections met the current thresholds.",
       36,
       y + 6,
       10,

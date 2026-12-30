@@ -194,8 +194,12 @@ test("real cancellation, navigation, reconnection and source reuse", async ({
   page.on("request", (r) => {
     if (r.url().endsWith("/video/jobs")) runs++;
   });
-  await button(page, "Analyze video").click();
+  // A burst before React re-renders must still submit just one job.
+  await button(page, "Analyze video").evaluate((el: HTMLButtonElement) => {
+    for (let i = 0; i < 6; i++) el.click();
+  });
   await expect(page.getByText("Analyzing frames")).toBeVisible();
+  expect(runs).toBe(1);
   await shots(page, 7, true);
   await button(page, "Cancel analysis").click();
   await shots(page, 8, true);

@@ -21,6 +21,8 @@ export function useVideo() {
   const [state, set] = useState(read);
   const { source, job, previous, settings, active } = state;
   const [sending, send] = useState(false);
+  // Block repeated clicks before React commits the active job ID.
+  const submitting = useRef(false);
   const [lost, disconnect] = useState(false);
   const [cancelling, cancelPending] = useState(false);
   const [transfer, show] = useState<{
@@ -145,8 +147,9 @@ export function useVideo() {
 
   async function run({ conf, iou }: Settings, saved?: Job) {
     const source = saved?.video ?? state.source;
-    if (active || !source || sending || controller.current) return;
+    if (active || !source || submitting.current || controller.current) return;
     const id = crypto.randomUUID();
+    submitting.current = true;
     send(true);
     disconnect(false);
     fail("");
@@ -180,6 +183,7 @@ export function useVideo() {
     } catch {
       disconnect(true);
     } finally {
+      submitting.current = false;
       send(false);
     }
   }
