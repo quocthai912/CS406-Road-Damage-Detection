@@ -10,6 +10,25 @@ const sizes = [
 ];
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
+
+async function startVideo(page: Page, file: string) {
+  // MH02 and MH03 both have a hidden file input during route transitions.
+  const video = page.locator(".va-page");
+  await expect(
+    video.getByRole("button", { name: "Browse files" }),
+  ).toBeVisible();
+  await video
+    .locator('input[type="file"][accept*=".mp4"]')
+    .setInputFiles("../screenshots/b053/" + file);
+  await expect(video.getByTitle(file, { exact: true })).toBeVisible();
+  const analyze = video.getByRole("button", {
+    name: "Analyze video",
+    exact: true,
+  });
+  await expect(analyze).toBeEnabled();
+  await analyze.click();
+}
+
 async function snap(page: Page, n: number, all = false) {
   for (const [width, height] of all ? sizes : [sizes[3]]) {
     await page.setViewportSize({ width, height });
@@ -60,10 +79,7 @@ test("isolated server: saved analyses, search, replay, downloads and deletion", 
       )
     )
       await click("New video");
-    await page
-      .locator('input[type="file"]')
-      .setInputFiles("../screenshots/b053/" + file);
-    await click("Analyze video");
+    await startVideo(page, file);
     await page.locator(".ia-state.ia-success").waitFor({ timeout: 30000 });
   }
   await analyzeVideo("variable.mp4");
@@ -449,7 +465,6 @@ test("reviewing History keeps in-flight image and video jobs intact", async ({
   const history = async (): Promise<Listing> =>
     (await page.request.get("/api/history")).json();
   const before = (await history()).total;
-  const upload = page.locator('input[type="file"]');
   const posts: string[] = [];
   page.on("request", (r) => {
     if (
@@ -462,7 +477,9 @@ test("reviewing History keeps in-flight image and video jobs intact", async ({
   await click("Analyze image");
   await expect(page.locator(".ia-state")).toHaveText("Complete");
   await click("New image");
-  await upload.setInputFiles("../backend/road.png");
+  await page
+    .locator('input[type="file"][accept*="image/"]')
+    .setInputFiles("../backend/road.png");
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -500,12 +517,10 @@ test("reviewing History keeps in-flight image and video jobs intact", async ({
   expect((await history()).total).toBe(before + 2);
 
   await nav("Video Analysis");
-  await upload.setInputFiles("../screenshots/b053/portrait.mp4");
-  await click("Analyze video");
+  await startVideo(page, "portrait.mp4");
   await expect(page.getByText("Video summary")).toBeVisible({ timeout: 15000 });
   await click("New video");
-  await upload.setInputFiles("../screenshots/b053/long.mp4");
-  await click("Analyze video");
+  await startVideo(page, "long.mp4");
   await expect(page.getByText("Analyzing frames")).toBeVisible();
   const session = () =>
     page.evaluate(() =>
