@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./app/frontend/public/horizontal-light.svg#gh-light-mode-only" width="320" alt="RoadVision">
+  <img src="./app/frontend/public/horizontal-light.svg#gh-light-mode-only" width="300" alt="RoadVision">
 </p>
 
-<h1 align="center">Road Damage Detection - Phát Hiện Hư Hỏng Mặt Đường</h1>
+<h2 align="center">Road Damage Detection - Phát Hiện Hư Hỏng Mặt Đường</h2>
 
 <p align="center">
   <strong>RoadVision</strong> · <em>See Beyond the Surface.</em><br>
